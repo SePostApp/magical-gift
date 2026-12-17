@@ -1,0 +1,2544 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet" />
+    <title>Ucapan Selamat Ulang Tahun</title>
+    <style>
+      * { box-sizing: border-box; }
+      /* Ukuran komposisinya diatur dari variabel ini, lalu
+         disesuaikan lagi per rasio layar di bagian bawah:
+         portrait tinggi, portrait lebar, sampai landscape.
+         Matahari dan bulan selalu memakai ukuran yang sama,
+         jadi transisinya seimbang di device apa pun. */
+      :root {
+        --sun-size: min(34vmin, 320px);
+        --sun-core: min(11.5vmin, 108px);
+        /* jarak geser swap: cukup untuk keluar/masuk layar
+           sepenuhnya, termasuk melewati notch di kiri */
+        --swap-distance: calc(
+          var(--sun-size) +
+          max(6vw, calc(env(safe-area-inset-left, 0px) + 28px))
+        );
+        --tree-width: min(72vw, 36dvh);
+        --tree-bottom: 31dvh;
+        --hill-height: 32dvh;
+        --wheat-width: min(31vw, 21dvh);
+        --caption-width: min(560px, 88vw);
+        --caption-font: clamp(18px, 4.8vw, 24px);
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: #ffffff;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+
+      .scene {
+        position: fixed;
+        inset: 0;
+        opacity: 0;
+      }
+      /* Pemandangan baru mulai sesudah nama dimasukkan. Halaman
+         kosong (blank) dulu selama 2 detik dengan kalimat sapaan,
+         setelah itu gambarnya muncul perlahan sebagai satu gambar
+         yang sudah jadi: langit, matahari, bukit, pohon, dan
+         gandum tampil bersamaan, bukan satu per satu. */
+      body.started .scene {
+        animation: fadeIn 2.8s ease 2s both;
+      }
+      /* Semua gerakan angin ikut menunggu, supaya hitungan
+         waktunya mulai dari nama dimasukkan, bukan dari halaman
+         dibuka. */
+      .tree svg.trunk,
+      .wheat .sway,
+      .tree canvas.cluster {
+        animation-play-state: paused !important;
+      }
+      body.started .tree svg.trunk,
+      body.started .wheat .sway,
+      body.started .tree canvas.cluster {
+        animation-play-state: running !important;
+      }
+
+      /* ---------- layar input nama ---------- */
+      .intro {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding:
+          max(24px, env(safe-area-inset-top, 0px))
+          max(24px, env(safe-area-inset-right, 0px))
+          max(24px, env(safe-area-inset-bottom, 0px))
+          max(24px, env(safe-area-inset-left, 0px));
+        background: #ffffff;
+        transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+      }
+      body.started .intro {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .intro form {
+        width: min(420px, 100%);
+        text-align: center;
+        font-family: "Fredoka", "Segoe UI", system-ui, sans-serif;
+      }
+      .intro h1 {
+        margin: 0 0 8px;
+        font-size: clamp(40px, 11vw, 58px);
+        font-weight: 600;
+        line-height: 1.05;
+        color: #2f4a1f;
+      }
+      .intro p {
+        margin: 0 0 34px;
+        font-size: clamp(17px, 4.6vw, 20px);
+        font-weight: 400;
+        color: #5b6b52;
+      }
+      .intro label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .intro input {
+        width: 100%;
+        padding: 10px 6px 12px;
+        border: 0;
+        border-bottom: 3px solid #b7e3f6;
+        border-radius: 0;
+        background: transparent;
+        font: inherit;
+        font-size: clamp(24px, 6.5vw, 30px);
+        font-weight: 500;
+        text-align: center;
+        color: #24401a;
+        outline: none;
+        transition: border-color 0.25s ease;
+      }
+      .intro input::placeholder { color: #a9b8a2; }
+      .intro input:focus { border-bottom-color: #57c93c; }
+      .intro input.error { border-bottom-color: #e86a17; }
+      .intro button {
+        margin-top: 36px;
+        padding: 14px 44px;
+        border: 0;
+        border-radius: 999px;
+        background: #7cab28;
+        font: inherit;
+        font-size: 19px;
+        font-weight: 600;
+        color: #ffffff;
+        cursor: pointer;
+        transition: background 0.25s ease, transform 0.15s ease;
+      }
+      .intro button:hover { background: #67941f; }
+      .intro button:active { transform: scale(0.97); }
+
+      /* ---------- kalimat sapaan di halaman blank ---------- */
+      .greeting {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: grid;
+        place-items: center;
+        padding:
+          max(24px, env(safe-area-inset-top, 0px))
+          max(24px, env(safe-area-inset-right, 0px))
+          max(24px, env(safe-area-inset-bottom, 0px))
+          max(24px, env(safe-area-inset-left, 0px));
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .greeting p {
+        margin: 0;
+        max-width: 16ch;
+        text-align: center;
+        font-family: "Fredoka", "Segoe UI", system-ui, sans-serif;
+        font-size: clamp(30px, 7.5vw, 54px);
+        font-weight: 600;
+        line-height: 1.25;
+        color: #2f4a1f;
+        overflow-wrap: break-word;
+      }
+      .greeting .name { color: inherit; }
+      /* Muncul sesudah input, bertahan selama blank 2 detik,
+         lalu memudar bersamaan dengan gambar yang muncul. */
+      body.started .greeting {
+        visibility: visible;
+        animation: greetingLife 4.2s ease 0.3s both;
+      }
+      @keyframes greetingLife {
+        0% { opacity: 0; }
+        14% { opacity: 1; }
+        48% { opacity: 1; }
+        82% { opacity: 0; }
+        100% { opacity: 0; visibility: hidden; }
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      /* ---------- kalimat bergantian di bawah matahari ----------
+         Ditaruh di ruang kosong di bawah matahari, di tengah
+         layar, muncul satu-satu sesudah gambarnya terlihat.
+         Ukurannya tidak terlalu besar supaya tidak menutupi
+         gambarnya. */
+      .caption {
+        position: fixed;
+        z-index: 6;
+        /* tepat di bawah matahari, mengikuti ukurannya */
+        top: calc(env(safe-area-inset-top, 0px) + var(--sun-size) + 10px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: var(--caption-width);
+        max-width: calc(
+          100vw - env(safe-area-inset-left, 0px) -
+          env(safe-area-inset-right, 0px) - 24px
+        );
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.8s ease, visibility 0s linear 0.8s;
+      }
+      .caption.show {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.8s ease;
+      }
+      .caption p {
+        margin: 0;
+        text-align: center;
+        font-family: "Fredoka", "Segoe UI", system-ui, sans-serif;
+        font-size: var(--caption-font);
+        font-weight: 600;
+        line-height: 1.35;
+        color: #2f4a1f;
+        text-shadow:
+          0 1px 2px rgba(255, 255, 255, 0.9),
+          0 2px 18px rgba(255, 255, 255, 0.75);
+        overflow-wrap: break-word;
+      }
+      .caption .name { color: inherit; }
+      /* Pas malam teksnya jadi terang supaya kebaca di langit
+         gelap, dengan cahaya lembut di sekelilingnya. */
+      body.night .caption p {
+        color: #f4f7ff;
+        text-shadow:
+          0 1px 3px rgba(2, 6, 24, 0.85),
+          0 0 18px rgba(140, 180, 255, 0.45);
+      }
+      .caption p { transition: color 0.5s ease; }
+
+      /* Pilihan jawaban di kalimat "are you ready", muncul
+         di bawah teksnya sesudah teksnya tampil. */
+      .caption.interactive { pointer-events: auto; }
+      .choices {
+        display: none;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin-top: 20px;
+      }
+      .choices.show {
+        display: flex;
+        animation: choicesIn 0.6s ease 0.45s both;
+      }
+      @keyframes choicesIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .choices button {
+        padding: 12px 26px;
+        border: 1.5px solid rgba(255, 217, 122, 0.9);
+        border-radius: 999px;
+        background: rgba(10, 23, 56, 0.55);
+        font-family: "Fredoka", "Segoe UI", system-ui, sans-serif;
+        font-size: clamp(16px, 4.4vw, 19px);
+        font-weight: 600;
+        color: #fff7dd;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          background 0.25s ease,
+          box-shadow 0.25s ease,
+          transform 0.15s ease;
+      }
+      .choices button:hover {
+        background: rgba(38, 54, 110, 0.72);
+        box-shadow: 0 0 22px rgba(255, 200, 90, 0.4);
+        transform: translateY(-1px);
+      }
+      .choices button:active { transform: scale(0.97); }
+      .choices button:focus-visible {
+        outline: 2px solid #ffd97a;
+        outline-offset: 3px;
+      }
+
+      /* Hitungan mundur 3, 2, 1 tampil besar di tempat teksnya. */
+      .caption.countdown p {
+        font-size: clamp(64px, 18vw, 96px);
+        line-height: 1;
+      }
+      .caption p.pop { animation: countPop 0.55s ease both; }
+      @keyframes countPop {
+        0% { transform: scale(0.6); opacity: 0; }
+        40% { transform: scale(1.1); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+
+      /* Ucapan penutupnya tampil lebih besar dalam dua baris
+         dan tetap tinggal di layar menemani bintang-bintangnya. */
+      .caption.final p {
+        font-size: clamp(32px, min(9vw, 11dvh), 56px);
+        line-height: 1.18;
+        white-space: pre-line;
+        animation: finalIn 1.2s ease both;
+      }
+      @keyframes finalIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.96); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      /* ---------- langit biru muda polos ---------- */
+      .sky {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          #9fd7f2 0%,
+          #b7e3f6 34%,
+          #cdeef7 58%,
+          #e9f7f4 80%,
+          #f2faea 100%
+        );
+      }
+      /* Langit senjanya lapisan sendiri: saat matahari diklik,
+         langitnya memerah dulu seperti matahari terbenam,
+         baru sesudah itu langit malamnya masuk menutupinya. */
+      .sky-sunset {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 72% 52% at 36% 12%,
+            rgba(255, 190, 90, 0.95) 0%,
+            rgba(255, 130, 70, 0.55) 45%,
+            rgba(255, 110, 80, 0) 75%),
+          linear-gradient(
+            to bottom,
+            #4a5aa8 0%,
+            #8a5fa8 30%,
+            #d96a8a 52%,
+            #f28c5e 72%,
+            #ffc46b 88%,
+            #ffe3a3 100%
+          );
+      }
+      body.night .sky-sunset {
+        animation: sunsetSky 1s ease-in-out both;
+      }
+      @keyframes sunsetSky {
+        0% { opacity: 0; }
+        45% { opacity: 1; }
+        55% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      /* Langit malamnya baru masuk di babak kedua, sesudah
+         mataharinya hilang dan bulannya mulai muncul. */
+      .sky-night {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        opacity: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          #040918 0%,
+          #0a1738 34%,
+          #12295c 58%,
+          #1b4470 80%,
+          #275e73 100%
+        );
+        transition: opacity 0.5s ease-in-out 0.5s;
+      }
+      body.night .sky-night { opacity: 1; }
+      /* Kanvas petasan dan bintangnya ada di atas langit malam
+         tapi di bawah bukit, pohon, dan bulan. Jadi petasannya
+         benar-benar muncul dari balik bukit, dan bintangnya
+         berkelip di langit tanpa menimpa pohonnya. */
+      #magicSky {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      /* Cahaya senja yang menyapu bukit, pohon, dan gandum
+         selagi mataharinya geser ke kanan, lalu padam sendiri. */
+      .sunset-tint {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        opacity: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          100deg,
+          rgba(255, 140, 60, 0.42) 0%,
+          rgba(255, 110, 80, 0.22) 45%,
+          rgba(160, 80, 140, 0.1) 100%
+        );
+      }
+      body.night .sunset-tint {
+        animation: sunsetTint 1s ease-in-out both;
+      }
+      @keyframes sunsetTint {
+        0% { opacity: 0; }
+        45% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      /* Selimut gelap tipis di atas bukit, pohon, dan gandum
+         supaya semuanya ikut malam, tapi daun warna-warninya
+         tetap terlihat dan cahayanya menembus. Lapisan atasnya
+         sengaja sangat tipis supaya tajuknya tetap menyala. */
+      .night-tint {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        opacity: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          rgba(8, 16, 48, 0.04) 0%,
+          rgba(8, 16, 48, 0.14) 45%,
+          rgba(5, 10, 36, 0.46) 100%
+        );
+        transition: opacity 0.5s ease-in-out 0.5s;
+      }
+      body.night .night-tint { opacity: 1; }
+
+      /* ---------- matahari kuning di kiri atas ---------- */
+      .sun, .moon {
+        position: absolute;
+        z-index: 5;
+        top: env(safe-area-inset-top, 0px);
+        left: max(0.5vmin, env(safe-area-inset-left, 0px));
+        width: var(--sun-size);
+        height: var(--sun-size);
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Bulannya menunggu di luar layar sebelah kiri, belum terlihat.
+         Kotaknya sendiri ditaruh persis di tempat matahari semula
+         di kiri atas, jadi sesudah swap-nya selesai bulan itu
+         berhenti tepat di posisi matahari awal. */
+      .moon {
+        opacity: 0;
+        transform: translate(calc(-1 * var(--swap-distance)), 2dvh);
+        pointer-events: none;
+      }
+      /* baru bisa diklik saat kalimat terakhir mengajaknya */
+      body.sun-invite .sun { cursor: pointer; }
+
+      /* Diklik: swap berurutan selama 1 detik, dibagi dua sama
+         rata supaya seimbang. Babak pertama mataharinya geser
+         ke kanan sambil memudar sampai hilang. Setelah matahari
+         benar-benar hilang, babak kedua bulannya baru muncul
+         dari kiri, menempuh jarak yang sama dengan durasi dan
+         irama yang sama, lalu berhenti persis di tempat
+         matahari semula di kiri atas. */
+      body.night .sun {
+        animation: sunSwap 0.5s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+        pointer-events: none;
+      }
+      @keyframes sunSwap {
+        0% { transform: translate(0, 0); opacity: 1; }
+        55% {
+          transform: translate(calc(var(--swap-distance) * 0.62), 1.2dvh);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--swap-distance), 2dvh);
+          opacity: 0;
+        }
+      }
+      body.night .moon {
+        animation: moonSwap 0.5s cubic-bezier(0.45, 0.05, 0.25, 1) 0.5s both;
+      }
+      @keyframes moonSwap {
+        /* mulai dari luar layar sebelah kiri, sudah terlihat
+           begitu tepinya masuk */
+        0% {
+          transform: translate(calc(-1 * var(--swap-distance)), 2dvh);
+          opacity: 1;
+        }
+        /* berhenti persis di tempat matahari semula */
+        100% { transform: translate(0, 0); opacity: 1; }
+      }
+
+      .sun .glow, .moon .moon-glow {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+      }
+      .sun .glow {
+        background: radial-gradient(
+          circle,
+          rgba(255, 246, 130, 0.95) 0%,
+          rgba(255, 240, 110, 0.55) 34%,
+          rgba(255, 240, 120, 0.22) 58%,
+          rgba(255, 240, 120, 0) 74%
+        );
+      }
+      /* Selagi geser ke kanan cahayanya membesar dan memerah */
+      body.night .sun .glow {
+        animation: sunGlowSet 0.5s ease-in both;
+      }
+      @keyframes sunGlowSet {
+        0% { transform: scale(1); opacity: 1; filter: hue-rotate(0deg) saturate(1); }
+        55% { transform: scale(1.35); opacity: 1; filter: hue-rotate(-18deg) saturate(1.7); }
+        100% { transform: scale(1.7); opacity: 0.55; filter: hue-rotate(-32deg) saturate(2.1); }
+      }
+      .moon .moon-glow {
+        background: radial-gradient(
+          circle,
+          rgba(226, 236, 255, 0.9) 0%,
+          rgba(190, 210, 250, 0.45) 34%,
+          rgba(160, 190, 240, 0.18) 58%,
+          rgba(160, 190, 240, 0) 74%
+        );
+      }
+      .sun .core, .moon .core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: var(--sun-core);
+        height: var(--sun-core);
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        overflow: hidden;
+      }
+      .sun .core { background: #fff200; }
+      /* Intinya memerah dan membesar selagi geser ke kanan,
+         sebelum hilang keluar layar */
+      body.night .sun .core {
+        animation: sunCoreSet 0.5s ease-in both;
+      }
+      @keyframes sunCoreSet {
+        0% { background-color: #fff200; transform: translate(-50%, -50%) scale(1); }
+        45% { background-color: #ffd23f; transform: translate(-50%, -50%) scale(1.08); }
+        78% { background-color: #ff8c42; transform: translate(-50%, -50%) scale(1.2); }
+        100% { background-color: #f2542d; transform: translate(-50%, -50%) scale(1.28); }
+      }
+      .moon .core {
+        background: #eef2ff;
+        box-shadow: 0 0 42px rgba(200, 220, 255, 0.55);
+      }
+      .moon .crater {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(158, 174, 205, 0.55) 0%,
+          rgba(158, 174, 205, 0.28) 70%,
+          rgba(158, 174, 205, 0) 100%
+        );
+      }
+      .moon .crater.c1 { left: 18%; top: 26%; width: 26%; height: 26%; }
+      .moon .crater.c2 { left: 56%; top: 52%; width: 32%; height: 32%; }
+      .moon .crater.c3 { left: 62%; top: 16%; width: 16%; height: 16%; }
+      .moon .crater.c4 { left: 30%; top: 64%; width: 18%; height: 18%; }
+      /* Saat kalimat terakhir mengajak mengklik matahari,
+         cahayanya berdenyut pelan supaya mata tertuju ke sana. */
+      body.sun-invite .sun .glow {
+        animation: sunInvite 1.8s ease-in-out infinite alternate;
+      }
+      @keyframes sunInvite {
+        from { transform: scale(1); opacity: 0.85; }
+        to { transform: scale(1.14); opacity: 1; }
+      }
+      /* ---------- satu bukit rumput besar di bawah ---------- */
+      .hill {
+        position: absolute;
+        z-index: 3;
+        left: -70%;
+        bottom: 0;
+        width: 240%;
+        height: var(--hill-height);
+        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        overflow: hidden;
+        background: linear-gradient(
+          to bottom,
+          #c6de57 0%,
+          #aecd3e 30%,
+          #92bd2f 64%,
+          #7cab28 100%
+        );
+        box-shadow: inset 0 22px 30px rgba(255, 255, 190, 0.35);
+      }
+      .hill canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* ---------- pohon besar di puncak bukit ---------- */
+      .tree {
+        position: absolute;
+        z-index: 3;
+        left: 50%;
+        bottom: var(--tree-bottom);
+        width: var(--tree-width);
+        aspect-ratio: 600 / 560;
+        transform: translateX(-50%);
+      }
+      .tree svg.trunk {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        transform-origin: 50% 100%;
+        animation: trunkSway 5.6s ease-in-out 5s infinite alternate;
+      }
+      /* goyangan sangat pelan mengikuti angin, pangkalnya tetap */
+      @keyframes trunkSway {
+        from { transform: rotate(-0.3deg); }
+        to { transform: rotate(0.35deg); }
+      }
+
+      /* Tajuknya digambar di kanvas per rumpun, bukan ratusan elemen
+         yang beranimasi sendiri-sendiri. Yang bergerak kena angin
+         hanya belasan rumpunnya, jadi tetap enteng di HP. */
+      .tree canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      .tree canvas.cluster {
+        will-change: transform;
+      }
+
+      /* Pas malam daun-daunnya menyala: cahaya lembut menyapu
+         tajuknya dan titik-titik kecil di antara daun berkelip
+         pelan, seperti lampu-lampu kecil di pohonnya. Cahayanya
+         baru menyala sesudah mataharinya geser keluar. */
+      .canopy-glow {
+        position: absolute;
+        inset: -16% -13% -6%;
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(ellipse 46% 42% at 50% 44%,
+            rgba(255, 196, 110, 0.75) 0%,
+            rgba(255, 150, 90, 0.32) 55%,
+            rgba(255, 150, 90, 0) 78%),
+          radial-gradient(ellipse 34% 34% at 24% 52%,
+            rgba(255, 120, 170, 0.4) 0%, rgba(255, 120, 170, 0) 72%),
+          radial-gradient(ellipse 34% 34% at 78% 48%,
+            rgba(110, 190, 255, 0.38) 0%, rgba(110, 190, 255, 0) 72%),
+          radial-gradient(ellipse 30% 30% at 62% 24%,
+            rgba(190, 140, 255, 0.34) 0%, rgba(190, 140, 255, 0) 72%);
+      }
+      body.night .canopy-glow {
+        animation:
+          leafGlowIn 0.3s ease 0.7s both,
+          leafGlowPulse 4.4s ease-in-out 1s infinite alternate;
+      }
+      @keyframes leafGlowIn {
+        from { opacity: 0; }
+        to { opacity: 0.85; }
+      }
+      @keyframes leafGlowPulse {
+        from { opacity: 0.68; }
+        to { opacity: 0.95; }
+      }
+      .leaf-sparkles {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        animation: sparkleTwinkle 2.9s ease-in-out infinite alternate;
+      }
+      @keyframes sparkleTwinkle {
+        from { opacity: 0.55; }
+        to { opacity: 1; }
+      }
+      .leaf-sparkles canvas {
+        opacity: 0;
+      }
+      body.night .leaf-sparkles canvas {
+        animation: leafGlowIn 0.28s ease 0.72s both;
+      }
+
+      /* ---------- gandum kuning di pojok bawah ---------- */
+      .wheat {
+        position: absolute;
+        z-index: 3;
+        bottom: -7dvh;
+        width: var(--wheat-width);
+        aspect-ratio: 200 / 300;
+      }
+      .wheat.left {
+        left: calc(env(safe-area-inset-left, 0px) - 2vw);
+        transform-origin: 50% 100%;
+      }
+      .wheat.right {
+        right: calc(env(safe-area-inset-right, 0px) - 2vw);
+        transform-origin: 50% 100%;
+      }
+      .wheat svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .wheat .sway {
+        transform-origin: 50% 100%;
+        animation: sway 4.6s ease-in-out 5s infinite alternate;
+      }
+      .wheat.right .sway {
+        animation-duration: 5.4s;
+        animation-delay: 5.4s;
+      }
+      @keyframes sway {
+        from { transform: rotate(-1.1deg); }
+        to { transform: rotate(1.6deg); }
+      }
+
+      /* Portrait yang lebih lebar (tablet, layar lipat, jendela
+         hampir persegi): matahari dan pohonnya diskalakan dari
+         tinggi layar supaya teksnya tetap muat di ruang kosong
+         di bawah matahari, tidak menimpa tajuk pohonnya. */
+      @media (min-aspect-ratio: 3 / 4) and (max-aspect-ratio: 1 / 1) {
+        :root {
+          --sun-size: min(27dvh, 34vw, 260px);
+          --sun-core: min(9.2dvh, 88px);
+          --tree-width: min(58vw, 37dvh);
+          --tree-bottom: 28dvh;
+          --hill-height: 30dvh;
+          --wheat-width: min(24vw, 17dvh);
+          --caption-font: clamp(17px, 3.4vw, 23px);
+        }
+      }
+      /* Landscape, dari HP sampai layar lebar: semuanya mengikuti
+         tinggi layar. Mataharinya lebih kecil, teksnya melebar
+         supaya tidak banyak baris, dan pohonnya tetap di bawah
+         teks, jadi komposisinya sama seperti portrait. */
+      @media (min-aspect-ratio: 1 / 1) {
+        :root {
+          --sun-size: min(24dvh, 24vw, 240px);
+          --sun-core: min(8.2dvh, 82px);
+          --tree-width: min(52vw, 37dvh);
+          --tree-bottom: 26.5dvh;
+          --hill-height: 30dvh;
+          --wheat-width: min(20vw, 16dvh);
+          --caption-width: min(680px, 84vw);
+          --caption-font: clamp(15px, min(2.1vw, 4dvh), 23px);
+        }
+      }
+      /* Landscape yang tinggi (laptop/desktop): ruang vertikalnya
+         cukup, jadi pohonnya bisa sedikit lebih besar tanpa
+         menimpa teks di atasnya. */
+      @media (min-aspect-ratio: 1 / 1) and (min-height: 800px) {
+        :root {
+          --tree-width: min(52vw, 42dvh);
+          --tree-bottom: 27dvh;
+          --wheat-width: min(20vw, 17dvh);
+        }
+      }
+      /* Layar pendek, misalnya HP landscape atau jendela kecil:
+         layar input nama dan sapaannya dipadatkan supaya tidak
+         ada yang kepotong di atas atau bawah. */
+      @media (max-height: 520px) {
+        :root { --caption-font: clamp(14px, 4.2dvh, 18px); }
+        .intro h1 {
+          margin-bottom: 4px;
+          font-size: clamp(30px, 9dvh, 44px);
+        }
+        .intro p {
+          margin-bottom: 18px;
+          font-size: 16px;
+        }
+        .intro input {
+          padding: 6px 6px 8px;
+          font-size: 22px;
+        }
+        .intro button {
+          margin-top: 20px;
+          padding: 11px 38px;
+          font-size: 17px;
+        }
+        .greeting p { font-size: clamp(26px, 9dvh, 42px); }
+      }
+      /* Layar sangat sempit: teksnya sedikit dikecilkan supaya
+         barisnya tidak terlalu banyak. */
+      @media (max-width: 340px) {
+        :root { --caption-font: 17px; }
+        .intro h1 { font-size: 38px; }
+      }
+
+
+      /* Tombol kecil buat mematikan/menyalakan backsound,
+         sudah bisa dipakai sejak layar input nama. */
+      .sound-toggle {
+        position: fixed;
+        z-index: 20;
+        right: calc(max(env(safe-area-inset-right, 0px), 0px) + 16px);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 16px);
+        width: 44px;
+        height: 44px;
+        padding: 10px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.55);
+        color: #2f4a1f;
+        cursor: pointer;
+        opacity: 0.85;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        -webkit-tap-highlight-color: transparent;
+        transition: opacity 0.6s ease, background 0.5s ease, color 0.5s ease;
+      }
+      body.night .sound-toggle {
+        background: rgba(10, 23, 56, 0.5);
+        color: #fff7dd;
+      }
+      .sound-toggle svg { width: 100%; height: 100%; display: block; }
+      .sound-toggle .waves { transition: opacity 0.2s ease; }
+      .sound-toggle .slash { opacity: 0; transition: opacity 0.2s ease; }
+      .sound-toggle.muted .waves { opacity: 0; }
+      .sound-toggle.muted .slash { opacity: 1; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .wheat .sway { animation: none; }
+        .tree svg.trunk { animation: none; }
+        body.sun-invite .sun .glow { animation: none; }
+        .leaf-sparkles { animation: none; }
+        .caption p.pop { animation: none; }
+        .caption.final p { animation: none; }
+        .choices.show { animation: none; }
+        .sky-night, .night-tint {
+          transition-duration: 0.2s;
+          transition-delay: 0.2s;
+        }
+        body.night .sky-sunset, body.night .sunset-tint,
+        body.night .sun, body.night .sun .glow, body.night .sun .core {
+          animation-duration: 0.2s;
+          animation-delay: 0s;
+        }
+        /* bulannya tetap menunggu mataharinya hilang dulu */
+        body.night .moon, body.night .leaf-sparkles canvas {
+          animation-duration: 0.2s;
+          animation-delay: 0.2s;
+        }
+        body.night .canopy-glow {
+          animation: leafGlowIn 0.2s ease 0.2s both;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene" aria-label="Pohon besar berdaun warna-warni di atas bukit rumput, matahari kuning di kiri atas, gandum kuning di pojok bawah">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="sky-sunset" aria-hidden="true"></div>
+      <div class="sky-night" aria-hidden="true"></div>
+      <canvas id="magicSky" aria-hidden="true"></canvas>
+
+      <div class="sun" id="sun">
+        <div class="glow" aria-hidden="true"></div>
+        <div class="core" aria-hidden="true"></div>
+      </div>
+      <div class="moon" aria-hidden="true">
+        <div class="moon-glow"></div>
+        <div class="core">
+          <span class="crater c1"></span>
+          <span class="crater c2"></span>
+          <span class="crater c3"></span>
+          <span class="crater c4"></span>
+        </div>
+      </div>
+
+      <div class="hill" aria-hidden="true">
+        <canvas id="grass"></canvas>
+      </div>
+
+      <div class="tree" aria-hidden="true">
+        <svg class="trunk" viewBox="0 0 600 560" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6e4426"/>
+              <stop offset="42%" stop-color="#8a5a34"/>
+              <stop offset="100%" stop-color="#54331c"/>
+            </linearGradient>
+          </defs>
+          <!-- cabang-cabang menjalar masuk ke tajuk, ujungnya hilang di daun -->
+          <g fill="#71462a">
+            <path d="M282 352 C250 318 218 282 192 240 C186 230 190 222 198 228
+                     C232 262 264 300 296 330 Z"/>
+            <path d="M292 340 C272 300 256 258 248 214 C246 202 254 198 260 208
+                     C276 248 292 292 306 326 Z"/>
+            <path d="M300 336 C300 292 304 246 312 202 C314 190 322 190 324 202
+                     C326 248 324 294 320 332 Z"/>
+            <path d="M312 338 C330 298 350 260 372 226 C378 216 386 220 382 232
+                     C366 272 348 308 330 340 Z"/>
+            <path d="M320 350 C352 322 384 292 410 258 C417 249 425 254 420 264
+                     C398 304 368 336 336 360 Z"/>
+          </g>
+          <!-- batang besar, sisinya melengkung tidak simetris,
+               pangkalnya melebar seperti akar masuk ke rumput -->
+          <path fill="url(#trunkGrad)"
+            d="M212 562 C226 528 238 492 248 448 C256 408 264 368 274 334
+               L328 334 C338 368 347 406 354 444 C362 488 374 526 388 562
+               C340 578 260 578 212 562 Z"/>
+          <!-- sisi kiri kena cahaya matahari, sisi kanan lebih teduh -->
+          <path fill="rgba(255, 214, 150, 0.16)"
+            d="M212 562 C226 528 238 492 248 448 C256 408 264 368 274 334
+               L288 334 C276 410 262 492 244 568 C232 567 221 565 212 562 Z"/>
+          <path fill="rgba(40, 20, 8, 0.18)"
+            d="M328 334 C338 368 347 406 354 444 C362 488 374 526 388 562
+               C372 570 352 574 334 575 C344 500 340 414 328 334 Z"/>
+          <!-- serat kulit batang mengikuti lengkung batangnya -->
+          <path fill="none" stroke="#462a15" stroke-width="4.5" stroke-linecap="round" opacity="0.3"
+            d="M252 548 C262 492 270 436 278 382
+               M282 556 C288 498 292 440 294 384
+               M312 558 C312 500 310 442 308 386
+               M340 550 C334 494 328 440 322 388"/>
+          <path fill="none" stroke="#462a15" stroke-width="3.5" stroke-linecap="round" opacity="0.22"
+            d="M266 520 C272 478 278 438 284 404
+               M326 524 C322 480 318 440 316 406
+               M296 470 C298 440 300 414 300 392"/>
+          <path fill="none" stroke="#b07a44" stroke-width="6" stroke-linecap="round" opacity="0.4"
+            d="M240 540 C250 486 260 432 268 386"/>
+          <!-- mata kayu -->
+          <ellipse cx="326" cy="470" rx="11" ry="16" fill="none"
+            stroke="#452a15" stroke-width="3" opacity="0.3"
+            transform="rotate(6 326 470)"/>
+          <ellipse cx="326" cy="470" rx="6.5" ry="10" fill="#452a15"
+            opacity="0.5" transform="rotate(6 326 470)"/>
+        </svg>
+        <canvas class="base" id="canopyBase" width="900" height="840"></canvas>
+        <div id="clusters"></div>
+        <div class="canopy-glow" aria-hidden="true"></div>
+        <div class="leaf-sparkles" aria-hidden="true">
+          <canvas id="leafSparkles" width="900" height="840"></canvas>
+        </div>
+      </div>
+
+      <div class="wheat left" aria-hidden="true">
+        <svg class="sway" id="wheatLeft" viewBox="0 0 200 300"></svg>
+      </div>
+      <div class="wheat right" aria-hidden="true">
+        <svg class="sway" id="wheatRight" viewBox="0 0 200 300"></svg>
+      </div>
+
+      <div class="sunset-tint" aria-hidden="true"></div>
+      <div class="night-tint" aria-hidden="true"></div>
+    </main>
+
+    <div class="greeting" aria-live="polite">
+      <p>Halo <span class="name" id="greetingName"></span> coba lihat ini deh</p>
+    </div>
+
+    <div class="caption" id="caption" aria-live="polite">
+      <p id="captionText"></p>
+      <div class="choices" id="choices">
+        <button type="button">ready</button>
+        <button type="button">always ready</button>
+      </div>
+    </div>
+
+    <button class="sound-toggle" id="soundToggle" type="button" aria-label="Matikan suara">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+        <path class="waves" d="M15 9.5a4 4 0 0 1 0 5"></path>
+        <path class="waves" d="M17.5 7a7.5 7.5 0 0 1 0 10"></path>
+        <path class="slash" d="M15 9l6 6M21 9l-6 6"></path>
+      </svg>
+    </button>
+
+    <section class="intro">
+      <form id="nameForm" novalidate>
+        <h1>Halo!</h1>
+        <p>Tulis nama kamu dulu ya</p>
+        <label for="nameInput">Nama kamu</label>
+        <input id="nameInput" type="text" placeholder="Nama kamu"
+               maxlength="30" autocomplete="name" enterkeyhint="go" />
+        <button type="submit">Lanjut</button>
+      </form>
+    </section>
+
+    <script>
+      (function () {
+        // Benih tetap supaya lukisannya sama setiap halaman dibuka.
+        var seed = 20261217;
+        function rand() {
+          seed = (seed * 1103515245 + 12345) % 2147483648;
+          return seed / 2147483648;
+        }
+        function pick(list) {
+          return list[Math.floor(rand() * list.length)];
+        }
+
+        /* ================= tajuk pohon =================
+           Lebar melebar dan sangat rindang, bentuknya tidak bulat
+           sempurna: tepinya bergelombang tidak beraturan, bagian
+           bawahnya agak rata dan berlekuk-lekuk seperti rumpun daun
+           sungguhan. Daunnya seperti taburan cat, tengahnya oranye
+           kekuningan, tepinya hijau, diselingi merah, pink, ungu,
+           dan biru. */
+        var W = 600, H = 560;          // ukuran logis tajuk
+        var CX = 300, CY = 238;        // tengah tajuk
+        var RX = 272, RY = 208;        // lebar dan tinggi tajuk
+        var SCALE = 1.5;               // kanvas digambar lebih rapat
+
+        // tepi tajuk digelombangkan beberapa lapis supaya siluetnya
+        // bergerigi halus dan tidak membentuk lingkaran/elips rapi
+        function edgeFactor(angle) {
+          return 1
+            + 0.05 * Math.sin(angle * 3 + 0.8)
+            + 0.042 * Math.sin(angle * 5 - 1.3)
+            + 0.028 * Math.sin(angle * 9 + 2.2)
+            + 0.018 * Math.sin(angle * 14 - 0.6);
+        }
+        function canopyXY(angle, dist) {
+          var edge = edgeFactor(angle);
+          var x = CX + Math.cos(angle) * dist * RX * edge;
+          var sy = Math.sin(angle);
+          var y = CY + sy * dist * RY * edge;
+          if (sy > 0) {
+            // bawah tajuk diratakan dan dibuat berlekuk, tidak
+            // melengkung turun seperti bola
+            y = CY + (y - CY) * 0.78 + Math.sin(x / 43) * 9 * dist * dist;
+          } else {
+            y = CY + (y - CY) * 0.96;
+          }
+          // asimetris: sisi kanan sedikit terangkat, kiri menggantung
+          y -= Math.cos(angle) * dist * 7;
+          return { x: x, y: y };
+        }
+
+        var GREENS = ["#2fae4e", "#39c353", "#57c93c", "#7ed321", "#8ee63f", "#1f9d4d", "#a4e33f"];
+        var WARMS = ["#f59e0b", "#fb8500", "#ffb703", "#f4c542", "#e86a17", "#f7d154", "#ee7b2d"];
+        var ACCENTS = ["#ef476f", "#ff5d8f", "#e63946", "#9b5de5", "#4361ee", "#00b4d8", "#f278b8"];
+
+        function leafColor(dist) {
+          var r = rand();
+          if (dist < 0.45) {
+            // tengah tajuk: dominan oranye dan kuning
+            if (r < 0.7) return pick(WARMS);
+            if (r < 0.94) return pick(GREENS);
+            return pick(ACCENTS);
+          }
+          if (dist < 0.78) {
+            if (r < 0.5) return pick(GREENS);
+            if (r < 0.92) return pick(WARMS);
+            return pick(ACCENTS);
+          }
+          // tepi tajuk: dominan hijau
+          if (r < 0.74) return pick(GREENS);
+          if (r < 0.92) return pick(WARMS);
+          return pick(ACCENTS);
+        }
+
+        // alas tajuk yang lembut supaya tidak ada celah kosong di tengah,
+        // tepinya memudar supaya taburan daunnya yang membentuk siluet
+        var base = document.getElementById("canopyBase").getContext("2d");
+        base.scale(SCALE, SCALE);
+        var grad = base.createRadialGradient(CX, CY, 30, CX, CY, RX);
+        grad.addColorStop(0, "rgba(232, 138, 43, 0.9)");
+        grad.addColorStop(0.45, "rgba(190, 160, 52, 0.82)");
+        grad.addColorStop(0.75, "rgba(84, 176, 62, 0.8)");
+        grad.addColorStop(0.94, "rgba(84, 176, 62, 0.45)");
+        grad.addColorStop(1, "rgba(84, 176, 62, 0)");
+        base.fillStyle = grad;
+        base.beginPath();
+        for (var a = 0; a <= 140; a++) {
+          var p = canopyXY((a / 140) * Math.PI * 2, 0.99);
+          if (a === 0) base.moveTo(p.x, p.y);
+          else base.lineTo(p.x, p.y);
+        }
+        base.closePath();
+        base.fill();
+
+        // daun dibagi ke 12 rumpun (4 kolom x 3 baris), tiap rumpun
+        // satu kanvas. Rumpunnya yang menari kena angin, bukan daunnya.
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var holder = document.getElementById("clusters");
+        var contexts = [];
+        var COLS = 4, ROWS = 3;
+        for (var row = 0; row < ROWS; row++) {
+          for (var col = 0; col < COLS; col++) {
+            var canvas = document.createElement("canvas");
+            canvas.className = "cluster";
+            canvas.width = W * SCALE;
+            canvas.height = H * SCALE;
+            var ox = ((col + 0.5) / COLS) * 100;
+            var oy = ((row + 0.5) / ROWS) * 100;
+            canvas.style.transformOrigin = ox + "% " + oy + "%";
+            // daunnya sudah jadi sejak gambar muncul, menarinya
+            // mulai sesudahnya dengan irama beda-beda
+            var danceDelay = 4.6 + rand() * 1.4;
+            var danceDur = (2.7 + rand() * 1.7).toFixed(2);
+            var lean = (0.45 + rand() * 0.55).toFixed(2);
+            var drift = (0.5 + rand() * 0.7).toFixed(2);
+            var style = document.createElement("style");
+            var name = "dance" + row + "_" + col;
+            style.textContent =
+              "@keyframes " + name + " {" +
+              " from { transform: translate(0, 0) rotate(0deg); }" +
+              " to { transform: translate(" + drift + "%, -0.35%) rotate(" + lean + "deg); }" +
+              "}";
+            document.head.appendChild(style);
+            if (!reduceMotion) {
+              canvas.style.animation =
+                name + " " + danceDur + "s ease-in-out " + danceDelay.toFixed(2) + "s infinite alternate";
+            }
+            holder.appendChild(canvas);
+            var ctx = canvas.getContext("2d");
+            ctx.scale(SCALE, SCALE);
+            contexts.push(ctx);
+          }
+        }
+
+        function clusterFor(x, y) {
+          var col = Math.min(COLS - 1, Math.max(0, Math.floor((x / W) * COLS)));
+          var row = Math.min(ROWS - 1, Math.max(0, Math.floor((y / H) * ROWS)));
+          return contexts[row * COLS + col];
+        }
+
+        function dab(x, y, r, color, alpha, soft) {
+          var ctx = clusterFor(x, y);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = color;
+          ctx.translate(x, y);
+          ctx.rotate(rand() * Math.PI * 2);
+          ctx.beginPath();
+          if (soft) {
+            // sapuan alas yang lembut dan memanjang
+            ctx.ellipse(0, 0, r, r * (0.38 + rand() * 0.2), 0, 0, Math.PI * 2);
+          } else {
+            // daun kecil berbentuk lonjong meruncing, bukan bulatan
+            ctx.moveTo(-r, 0);
+            ctx.quadraticCurveTo(-r * 0.25, -r * 0.44, r, 0);
+            ctx.quadraticCurveTo(-r * 0.25, r * 0.44, -r, 0);
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // sapuan besar yang lembut dulu, baru taburan daun kecil di atasnya
+        var i, angle, dist, pos;
+        for (i = 0; i < 950; i++) {
+          angle = rand() * Math.PI * 2;
+          dist = Math.sqrt(rand()) * 0.96;
+          pos = canopyXY(angle, dist);
+          dab(pos.x, pos.y, 13 + rand() * 17, leafColor(dist), 0.5 + rand() * 0.32, true);
+        }
+        for (i = 0; i < 8500; i++) {
+          angle = rand() * Math.PI * 2;
+          dist = Math.sqrt(rand()) * 1.04;
+          pos = canopyXY(angle, dist);
+          // makin ke tepi makin jarang dan makin pudar,
+          // supaya siluet tajuknya berbulu seperti lukisan
+          var alpha = dist > 0.94 ? 0.62 + rand() * 0.38 : 0.88 + rand() * 0.12;
+          dab(pos.x, pos.y, 2.1 + rand() * 3.7, leafColor(dist), alpha);
+        }
+        // rumpun-rumpun kecil menjorok keluar di sekeliling tepi,
+        // memecah garis siluetnya supaya tidak terlihat bulat rapi
+        for (i = 0; i < 1500; i++) {
+          angle = rand() * Math.PI * 2;
+          dist = 0.9 + rand() * 0.2;
+          pos = canopyXY(angle, dist);
+          dab(pos.x, pos.y, 1.9 + rand() * 2.9, leafColor(1), 0.68 + rand() * 0.32);
+        }
+        // sedikit taburan lepas melayang di atas dan samping tajuk
+        for (i = 0; i < 30; i++) {
+          angle = -Math.PI + rand() * Math.PI;
+          pos = canopyXY(angle, 1.06 + rand() * 0.16);
+          dab(pos.x, pos.y, 1.6 + rand() * 2.6, pick(GREENS), 0.35 + rand() * 0.4);
+        }
+
+        /* Titik-titik cahaya di antara daun, tersembunyi di siang
+           hari. Pas malam mereka menyala dan berkelip pelan,
+           jadi tajuknya terasa bercahaya dari dalam. Digambar
+           sekali saja di satu kanvas supaya tetap enteng. */
+        var sparkleCtx = document.getElementById("leafSparkles").getContext("2d");
+        sparkleCtx.scale(SCALE, SCALE);
+        var SPARKLES = ["#ffd97a", "#ffb35c", "#ff9ec7", "#9adcff", "#c9a7ff", "#fff3c4"];
+        for (i = 0; i < 170; i++) {
+          angle = rand() * Math.PI * 2;
+          dist = Math.sqrt(rand()) * 0.94;
+          pos = canopyXY(angle, dist);
+          var sr = 1.6 + rand() * 2.6;
+          var sc = pick(SPARKLES);
+          sparkleCtx.save();
+          sparkleCtx.globalAlpha = 0.55 + rand() * 0.45;
+          sparkleCtx.fillStyle = sc;
+          sparkleCtx.shadowColor = sc;
+          sparkleCtx.shadowBlur = 13;
+          sparkleCtx.beginPath();
+          sparkleCtx.arc(pos.x, pos.y, sr, 0, Math.PI * 2);
+          sparkleCtx.fill();
+          sparkleCtx.restore();
+        }
+
+        /* ================= rumput bukit =================
+           Sapuan kuas halus miring ke kanan, hijau kekuningan. */
+        var grass = document.getElementById("grass");
+        var GRASS_COLORS = [
+          "rgba(214, 232, 92, ", "rgba(190, 220, 70, ",
+          "rgba(150, 198, 52, ", "rgba(120, 175, 40, ",
+          "rgba(235, 244, 130, ", "rgba(105, 160, 34, "
+        ];
+        function drawGrass() {
+          var w = grass.clientWidth, h = grass.clientHeight;
+          if (!w || !h) return;
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          grass.width = Math.round(w * dpr);
+          grass.height = Math.round(h * dpr);
+          var ctx = grass.getContext("2d");
+          ctx.scale(dpr, dpr);
+
+          // bercak cahaya lembut di lerengnya
+          for (var b = 0; b < 7; b++) {
+            var bx = rand() * w, by = rand() * h, br = 90 + rand() * 190;
+            var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+            var light = rand() > 0.45;
+            bg.addColorStop(0, light ? "rgba(240, 248, 150, 0.20)" : "rgba(90, 140, 30, 0.16)");
+            bg.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.fillStyle = bg;
+            ctx.fillRect(bx - br, by - br, br * 2, br * 2);
+          }
+
+          ctx.lineCap = "round";
+          var strokes = Math.min(3600, Math.round((w * h) / 110));
+          for (var s = 0; s < strokes; s++) {
+            var sx = rand() * w;
+            var sy = rand() * h;
+            var len = 12 + rand() * 30;
+            var leanX = len * (0.1 + rand() * 0.22);
+            ctx.strokeStyle = pick(GRASS_COLORS) + (0.05 + rand() * 0.12).toFixed(2) + ")";
+            ctx.lineWidth = 1 + rand() * 1.8;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(
+              sx + leanX * 0.4, sy - len * 0.55,
+              sx + leanX, sy - len
+            );
+            ctx.stroke();
+          }
+        }
+        drawGrass();
+
+        // Rumputnya digambar ulang mengikuti ukuran layar baru,
+        // misalnya sesudah HP-nya diputar portrait ke landscape.
+        var resizeTimer = null;
+        function scheduleGrassRedraw() {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(drawGrass, 200);
+        }
+        window.addEventListener("resize", scheduleGrassRedraw);
+        window.addEventListener("orientationchange", scheduleGrassRedraw);
+
+        /* ================= gandum di pojok bawah ================= */
+        var NS = "http://www.w3.org/2000/svg";
+        function wheat(svg, mirror) {
+          // tangkai-tangkai: [pangkal x, ujung x, ujung y]
+          var stalks = [
+            [58, 34, 66], [86, 74, 30], [112, 118, 52],
+            [136, 156, 84], [72, 48, 118], [124, 140, 128]
+          ];
+          stalks.forEach(function (stalk) {
+            var bx = mirror ? 200 - stalk[0] : stalk[0];
+            var tx = mirror ? 200 - stalk[1] : stalk[1];
+            var ty = stalk[2];
+            var bend = (tx - bx) * 0.35;
+
+            var stem = document.createElementNS(NS, "path");
+            stem.setAttribute("d",
+              "M" + bx + " 302 Q" + (bx + bend) + " " + ((302 + ty) / 2) +
+              " " + tx + " " + ty);
+            stem.setAttribute("fill", "none");
+            stem.setAttribute("stroke", "#c9dc2e");
+            stem.setAttribute("stroke-width", "4");
+            stem.setAttribute("stroke-linecap", "round");
+            svg.appendChild(stem);
+
+            // bulirnya berpasangan di sepanjang ujung tangkai,
+            // kuning terang seperti kena cahaya matahari
+            var grains = 9;
+            for (var g = 0; g < grains; g++) {
+              var t = g / (grains - 1);
+              var gx = tx + (bx + bend - tx) * t * 0.55;
+              var gy = ty + t * 92;
+              var size = 19 - t * 5;
+              [-1, 1].forEach(function (side) {
+                var grain = document.createElementNS(NS, "ellipse");
+                grain.setAttribute("cx", (gx + side * size * 0.62).toFixed(1));
+                grain.setAttribute("cy", gy.toFixed(1));
+                grain.setAttribute("rx", (size * 0.42).toFixed(1));
+                grain.setAttribute("ry", size.toFixed(1));
+                grain.setAttribute("fill", g % 2 ? "#e9f542" : "#dcee2e");
+                grain.setAttribute("opacity", "0.95");
+                grain.setAttribute("transform",
+                  "rotate(" + (side * (mirror ? -32 : 32)) + " " +
+                  (gx + side * size * 0.62).toFixed(1) + " " + gy.toFixed(1) + ")");
+                svg.appendChild(grain);
+              });
+            }
+            // bulir paling ujung, tegak
+            var tip = document.createElementNS(NS, "ellipse");
+            tip.setAttribute("cx", tx);
+            tip.setAttribute("cy", ty - 12);
+            tip.setAttribute("rx", "6");
+            tip.setAttribute("ry", "16");
+            tip.setAttribute("fill", "#f2f75a");
+            svg.appendChild(tip);
+          });
+        }
+        wheat(document.getElementById("wheatLeft"), false);
+        wheat(document.getElementById("wheatRight"), true);
+      })();
+    </script>
+    <script>
+      (function () {
+        var form = document.getElementById("nameForm");
+        var input = document.getElementById("nameInput");
+        var greetingName = document.getElementById("greetingName");
+        var caption = document.getElementById("caption");
+        var captionText = document.getElementById("captionText");
+        var choices = document.getElementById("choices");
+        var sun = document.getElementById("sun");
+        var visitorName = "";
+
+        /* ================= backsound =================
+           Musiknya dibuat langsung di browser, mengikuti
+           kejadiannya. Siang hari piano lembut dengan pad
+           hangat, pas malam berubah jadi bel-bel kecil yang
+           magical dan lebih renggang, sesudah petasan pecah
+           musiknya membesar, dan di ucapan penutup melodi
+           ulang tahunnya dimainkan. Musik baru mulai sesudah
+           nama dimasukkan, jadi tidak terblokir autoplay. */
+        var audioCtx = null;
+        var masterGain = null;
+        var delaySend = null;
+        var noiseBuffer = null;
+        var musicMood = "day";
+        var musicMuted = false;
+        var nextBarAt = 0;
+        var barIndex = 0;
+        var schedulerTimer = null;
+        var BEAT = 60 / 76;
+        var PROGRESSIONS = {
+          day:   [[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59]],
+          night: [[45,52,59,64],[41,48,52,57],[48,55,59,64],[40,47,52,59]],
+          magic: [[45,52,59,64],[41,48,52,57],[48,55,59,64],[43,50,55,62]],
+          final: [[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59]]
+        };
+        var SPARKLE_NOTES = [76, 79, 81, 84, 86, 88, 91];
+
+        function midiFreq(midi) {
+          return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function ensureAudio() {
+          if (audioCtx) return;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          var comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -18;
+          comp.ratio.value = 6;
+          comp.connect(audioCtx.destination);
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0;
+          masterGain.connect(comp);
+          // gema lembut supaya bunyinya terasa luas
+          var delay = audioCtx.createDelay(1);
+          delay.delayTime.value = 0.42;
+          var feedback = audioCtx.createGain();
+          feedback.gain.value = 0.34;
+          var delayOut = audioCtx.createGain();
+          delayOut.gain.value = 0.2;
+          delay.connect(feedback);
+          feedback.connect(delay);
+          delay.connect(delayOut);
+          delayOut.connect(masterGain);
+          delaySend = audioCtx.createGain();
+          delaySend.gain.value = 1;
+          delaySend.connect(delay);
+          // stok bunyi desis buat whoosh dan petasan
+          noiseBuffer = audioCtx.createBuffer(
+            1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+          var data = noiseBuffer.getChannelData(0);
+          for (var i = 0; i < data.length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+
+        function padNote(midi, time, dur, vol) {
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 850;
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + Math.min(1.3, dur / 3));
+          gain.gain.setValueAtTime(vol, time + dur - 0.9);
+          gain.gain.linearRampToValueAtTime(0, time + dur);
+          [0, 5].forEach(function (cents) {
+            var osc = audioCtx.createOscillator();
+            osc.type = cents ? "triangle" : "sine";
+            osc.frequency.value = midiFreq(midi);
+            osc.detune.value = cents;
+            osc.connect(filter);
+            osc.start(time);
+            osc.stop(time + dur + 0.1);
+          });
+          filter.connect(gain);
+          gain.connect(masterGain);
+        }
+
+        function pluck(midi, time, vol, dur) {
+          dur = dur || 1.6;
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 2600;
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+          var osc = audioCtx.createOscillator();
+          osc.type = "triangle";
+          osc.frequency.value = midiFreq(midi);
+          osc.connect(filter);
+          var harm = audioCtx.createOscillator();
+          harm.type = "sine";
+          harm.frequency.value = midiFreq(midi) * 2;
+          var harmGain = audioCtx.createGain();
+          harmGain.gain.value = 0.32;
+          harm.connect(harmGain);
+          harmGain.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          gain.connect(delaySend);
+          osc.start(time); osc.stop(time + dur + 0.1);
+          harm.start(time); harm.stop(time + dur + 0.1);
+        }
+
+        function bell(midi, time, vol) {
+          var dur = 2.1;
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+          gain.connect(masterGain);
+          gain.connect(delaySend);
+          [[1, 1], [3.01, 0.22], [5.4, 0.07]].forEach(function (part) {
+            var osc = audioCtx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.value = midiFreq(midi) * part[0];
+            var partGain = audioCtx.createGain();
+            partGain.gain.value = part[1];
+            osc.connect(partGain);
+            partGain.connect(gain);
+            osc.start(time);
+            osc.stop(time + dur + 0.1);
+          });
+        }
+
+        function bassNote(midi, time, vol) {
+          var osc = audioCtx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = midiFreq(midi);
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + BEAT * 1.9);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(time);
+          osc.stop(time + BEAT * 2);
+        }
+
+        function scheduleBar(bar, time) {
+          var mood = musicMood;
+          var chord = PROGRESSIONS[mood][bar % 4];
+          var barDur = BEAT * 4;
+          var padVol = mood === "day" ? 0.026
+            : mood === "night" ? 0.032
+            : mood === "magic" ? 0.042 : 0.05;
+          chord.forEach(function (note) {
+            padNote(note, time, barDur + 0.5, padVol);
+          });
+          bassNote(chord[0], time, mood === "night" ? 0.09 : 0.12);
+          if (mood !== "night") {
+            bassNote(chord[1], time + BEAT * 2, 0.07);
+          }
+          var arp = chord.map(function (note) { return note + 12; });
+          var i, note;
+          if (mood === "day" || mood === "final") {
+            var dayPattern = [0, 1, 2, 3, 2, 1, 2, 3];
+            for (i = 0; i < 8; i++) {
+              note = arp[dayPattern[i]] + (i === 7 ? 12 : 0);
+              pluck(note, time + i * BEAT / 2,
+                mood === "final" ? 0.045 : 0.055);
+            }
+          } else if (mood === "night") {
+            var nightPattern = [0, 2, 1, 3];
+            for (i = 0; i < 4; i++) {
+              bell(arp[nightPattern[i]] + 12,
+                time + (i + 0.5) * BEAT, 0.038);
+            }
+            if (Math.random() < 0.75) {
+              bell(SPARKLE_NOTES[
+                Math.floor(Math.random() * SPARKLE_NOTES.length)],
+                time + Math.random() * barDur, 0.03);
+            }
+          } else {
+            var magicPattern = [0, 2, 1, 3, 2, 3, 1, 2];
+            for (i = 0; i < 8; i++) {
+              pluck(arp[magicPattern[i]], time + i * BEAT / 2, 0.06);
+              if (i % 2 === 1) {
+                bell(arp[magicPattern[i]] + 12,
+                  time + i * BEAT / 2, 0.042);
+              }
+            }
+            if (Math.random() < 0.8) {
+              bell(SPARKLE_NOTES[
+                Math.floor(Math.random() * SPARKLE_NOTES.length)],
+                time + Math.random() * barDur, 0.034);
+            }
+          }
+        }
+
+        function scheduler() {
+          if (!audioCtx) return;
+          // tabnya sempat ditinggal, jangan menumpuk nada lama
+          if (nextBarAt < audioCtx.currentTime - 0.2) {
+            nextBarAt = audioCtx.currentTime + 0.1;
+          }
+          while (nextBarAt < audioCtx.currentTime + 0.35) {
+            scheduleBar(barIndex, nextBarAt);
+            barIndex++;
+            nextBarAt += BEAT * 4;
+          }
+        }
+
+        function startMusic() {
+          ensureAudio();
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          if (schedulerTimer) return;
+          nextBarAt = audioCtx.currentTime + 0.15;
+          masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+          masterGain.gain.linearRampToValueAtTime(
+            musicMuted ? 0 : 0.9, audioCtx.currentTime + 2.6);
+          schedulerTimer = setInterval(scheduler, 120);
+          scheduler();
+        }
+
+        function setMood(mood) {
+          musicMood = mood;
+        }
+
+        /* ---------- efek bunyi kejadiannya ---------- */
+        function whoosh(dur, fromFreq, toFreq, vol, delayBy) {
+          if (!audioCtx) return;
+          var time = audioCtx.currentTime + (delayBy || 0);
+          var src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          src.loop = true;
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.Q.value = 1.1;
+          filter.frequency.setValueAtTime(fromFreq, time);
+          filter.frequency.exponentialRampToValueAtTime(toFreq, time + dur);
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + dur * 0.45);
+          gain.gain.linearRampToValueAtTime(0, time + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          src.start(time);
+          src.stop(time + dur + 0.1);
+        }
+
+        function sfxSunset() {
+          if (!audioCtx) return;
+          whoosh(1.0, 320, 950, 0.1);
+          var t = audioCtx.currentTime;
+          [72, 76, 79, 84].forEach(function (note, i) {
+            bell(note, t + 0.5 + i * 0.13, 0.055);
+          });
+          setTimeout(function () { setMood("night"); }, 800);
+        }
+
+        function sfxChoice() {
+          if (!audioCtx) return;
+          var t = audioCtx.currentTime;
+          bell(79, t, 0.06);
+          bell(84, t + 0.12, 0.06);
+        }
+
+        function sfxCount(n) {
+          if (!audioCtx) return;
+          pluck(n === 3 ? 76 : n === 2 ? 79 : 84,
+            audioCtx.currentTime, 0.13, 1.1);
+        }
+
+        function sfxLaunch() {
+          if (!audioCtx) return;
+          whoosh(1.15, 420, 2500, 0.15);
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(300, t);
+          osc.frequency.exponentialRampToValueAtTime(920, t + 1.1);
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0, t);
+          gain.gain.linearRampToValueAtTime(0.035, t + 0.7);
+          gain.gain.linearRampToValueAtTime(0, t + 1.15);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 1.25);
+        }
+
+        function sfxBurst() {
+          if (!audioCtx) return;
+          setMood("magic");
+          var t = audioCtx.currentTime;
+          // dentuman rendahnya
+          var boom = audioCtx.createOscillator();
+          boom.type = "sine";
+          boom.frequency.setValueAtTime(95, t);
+          boom.frequency.exponentialRampToValueAtTime(36, t + 1.1);
+          var boomGain = audioCtx.createGain();
+          boomGain.gain.setValueAtTime(0.5, t);
+          boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+          boom.connect(boomGain);
+          boomGain.connect(masterGain);
+          boom.start(t);
+          boom.stop(t + 1.4);
+          // desis ledakannya
+          var src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(3200, t);
+          filter.frequency.exponentialRampToValueAtTime(300, t + 0.9);
+          var gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.32, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          src.start(t);
+          src.stop(t + 1.1);
+          // percikan-percikan kecil sesudahnya
+          for (var i = 0; i < 16; i++) {
+            var ct = t + 0.08 + Math.random() * 0.95;
+            var crackle = audioCtx.createBufferSource();
+            crackle.buffer = noiseBuffer;
+            crackle.playbackRate.value = 1.6 + Math.random();
+            var hp = audioCtx.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.value = 2800;
+            var cg = audioCtx.createGain();
+            cg.gain.setValueAtTime(0.05 + Math.random() * 0.05, ct);
+            cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.07);
+            crackle.connect(hp);
+            hp.connect(cg);
+            cg.connect(masterGain);
+            crackle.start(ct, Math.random() * 1.5);
+            crackle.stop(ct + 0.1);
+          }
+          // kilau bintangnya menyebar
+          [84, 88, 91, 96, 91, 88, 93].forEach(function (note, i) {
+            bell(note, t + 0.05 + i * 0.11, 0.05);
+          });
+        }
+
+        function sfxWish() {
+          if (!audioCtx) return;
+          whoosh(1.2, 1600, 500, 0.05);
+          var t = audioCtx.currentTime;
+          [96, 91, 88, 84, 79].forEach(function (note, i) {
+            bell(note, t + i * 0.1, 0.045);
+          });
+        }
+
+        function sfxShower() {
+          if (!audioCtx) return;
+          var t = audioCtx.currentTime;
+          for (var i = 0; i < 12; i++) {
+            bell(SPARKLE_NOTES[
+              Math.floor(Math.random() * SPARKLE_NOTES.length)],
+              t + Math.random() * 1.8, 0.04);
+          }
+        }
+
+        function playBirthday() {
+          if (!audioCtx) return;
+          setMood("final");
+          var melody = [
+            [67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 1.75], [0, .25],
+            [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 1.75], [0, .25],
+            [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 1.75], [0, .25],
+            [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 2.25]
+          ];
+          var beat = 0.52;
+          var t = audioCtx.currentTime + 0.15;
+          melody.forEach(function (item) {
+            if (item[0]) {
+              bell(item[0] + 12, t, 0.085);
+              pluck(item[0], t, 0.1, 2.0);
+            }
+            t += item[1] * beat;
+          });
+          // akor penutup yang hangat
+          [48, 55, 59, 64, 67].forEach(function (note) {
+            padNote(note, t, 4.5, 0.045);
+          });
+          bell(84, t, 0.06);
+        }
+
+        var soundToggle = document.getElementById("soundToggle");
+        soundToggle.addEventListener("click", function () {
+          musicMuted = !musicMuted;
+          soundToggle.classList.toggle("muted", musicMuted);
+          soundToggle.setAttribute("aria-label",
+            musicMuted ? "Nyalakan suara" : "Matikan suara");
+          if (audioCtx && masterGain) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.setTargetAtTime(
+              musicMuted ? 0 : 0.9, audioCtx.currentTime, 0.25);
+          }
+        });
+
+        // Kalimatnya tampil bergantian di atas pohon. Gambarnya
+        // selesai muncul sekitar 4,8 detik sesudah nama dimasukkan,
+        // jadi kalimat pertama mulai 2 detik sesudahnya. Lama tiap
+        // kalimat mengikuti panjangnya supaya sempat kebaca, lalu
+        // memudar berganti kalimat berikutnya. Sesudah kalimat
+        // "coba deh..." ada jeda beberapa saat dulu sebelum
+        // kalimat-kalimat berikutnya, dan kalimat paling terakhir
+        // tetap tampil mengajak mengklik mataharinya.
+        function renderCaption(text, name) {
+          var parts = text.split("{nama}");
+          captionText.textContent = "";
+          parts.forEach(function (part, i) {
+            if (i > 0) {
+              var nameSpan = document.createElement("span");
+              nameSpan.className = "name";
+              nameSpan.textContent = name;
+              captionText.appendChild(nameSpan);
+            }
+            captionText.appendChild(document.createTextNode(part));
+          });
+        }
+
+        // Kalimatnya tampil satu-satu, memudar berganti kalimat
+        // berikutnya. Kalimat bertanda stay tetap tampil dan
+        // menjalankan onStay, misalnya mengajak klik matahari
+        // atau memunculkan pilihan jawaban. Kalau semua kalimat
+        // sudah selesai dan memudar, onDone dijalankan, misalnya
+        // untuk memunculkan bintang jatuh di antara dua rangkaian
+        // kalimat.
+        function playLines(lines, name, onStay, onDone) {
+          var index = 0;
+          function showLine() {
+            if (index >= lines.length) {
+              if (onDone) onDone();
+              return;
+            }
+            var line = lines[index];
+            renderCaption(line.text, name);
+            caption.classList.add("show");
+            if (line.stay) {
+              if (onStay) onStay();
+              return;
+            }
+            setTimeout(function () {
+              caption.classList.remove("show");
+              index++;
+              // jeda sebentar selama teksnya memudar, baru kalimat
+              // berikutnya muncul; kalimat tertentu jedanya lebih
+              // lama sesuai pause-nya
+              var pause = index < lines.length && lines[index].pause
+                ? lines[index].pause
+                : 1200;
+              setTimeout(showLine, pause);
+            }, line.hold);
+          }
+          showLine();
+        }
+
+        function inviteSun() {
+          // kalimat terakhir tetap tampil, mataharinya
+          // berdenyut pelan menunggu diklik
+          document.body.classList.add("sun-invite");
+          sun.setAttribute("role", "button");
+          sun.setAttribute("tabindex", "0");
+          sun.setAttribute("aria-label", "Klik matahari untuk mengubah langit menjadi malam");
+        }
+
+        function startCaptions(name, langsungTerakhir) {
+          visitorName = name;
+          var lines = [
+            { text: "Pohonnya cantik ya", hold: 4200 },
+            { text: "colorful...penuh warna", hold: 4600 },
+            { text: "yang warna warni itu daunnya, banyak banget ya", hold: 6000 },
+            { text: "pohon ini ceritanya pernah mas lihat di mimpi", hold: 6400 },
+            { text: "emang ga mirip 100% sih, tapi memang daunnya warna warni", hold: 7400 },
+            { text: "abstrak tapi cantik banget, jadi mas mau nunjukin ke {nama}", hold: 7400 },
+            { text: "coba deh, luangin waktu bentar buat ngeliat ini", hold: 6800 },
+            // jeda beberapa saat, gambarnya saja dulu yang terlihat
+            { text: "suka ga?", hold: 3800, pause: 4200 },
+            { text: "tapi colorful tree ini akan jauh lebih cantik ketika malam hari", hold: 6400 },
+            { text: "Jadi kita tunggu sampe malem ya....", hold: 5200 },
+            { text: "HAHAHAHA ga kok, bercanda... kita langsung sulapin jadi malem ya", hold: 6800 },
+            { text: "sini mas kasih kekuatan {nama} buat muterin langit kayak moon knight", hold: 7000 },
+            { text: "coba {nama} klik mataharinya, mas jamin {nama} akan merasa kagum", stay: true }
+          ];
+          var tampil = langsungTerakhir ? [lines[lines.length - 1]] : lines;
+          setTimeout(function () {
+            playLines(tampil, name, inviteSun);
+          }, langsungTerakhir ? 0 : 6800);
+        }
+
+        // Sesudah langitnya jadi malam dan bulannya berhenti,
+        // kalimat-kalimat malamnya tampil bergantian. Kalimat
+        // terakhirnya "are you ready" tetap tampil sambil
+        // memunculkan pilihan jawabannya.
+        function startNightCaptions() {
+          var lines = [
+            { text: "Gimana?...cantik ga?", hold: 3800 },
+            { text: "Ini namanya pohon bersinar", hold: 4200 },
+            { text: "Pohonnya bakal bersinar kalo malam hari", hold: 5200 },
+            { text: "tapi kelihatannya masih biasa aja ya?", hold: 5200 },
+            { text: "langitnya juga sepi banget", hold: 4200 },
+            { text: "mas inget {nama} suka ala ala Disneyland, magical gitu", hold: 6400 },
+            { text: "jadi biar mas tunjukkan bagaimana malam ini menjadi sebuah magic", hold: 6800 },
+            { text: "are you ready", stay: true }
+          ];
+          playLines(lines, visitorName, function () {
+            caption.classList.add("interactive");
+            choices.classList.add("show");
+          });
+        }
+
+        /* ============ petasan, 500 bintang, bintang jatuh ============
+           Sesudah pilihan dijawab, hitungan mundur 3, 2, 1
+           tampil, lalu petasannya meluncur dari balik bukit
+           ke langit. Pas petasannya pecah, 500 bintang muncul
+           di langit dan berkelip-kelip terus, lalu kalimat
+           ulang tahunnya tampil. Sesudah kalimat "tapi susah"
+           ada satu bintang jatuh buat make a wish, kalimatnya
+           lanjut, dan sesudah kalimat terakhir bintang
+           jatuhnya di-spam yang banyak. Kanvasnya ada di bawah
+           bukit dan pohon, jadi petasannya tertutup bukit dulu
+           baru muncul, dan bintangnya tidak menimpa pohonnya. */
+        var magicCanvas = document.getElementById("magicSky");
+        var magicCtx = magicCanvas.getContext("2d");
+        var reduceMotionMagic = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var magicW = 0, magicH = 0;
+        var stars = [];
+        var starsActive = false;
+        var starsBornAt = 0;
+        var rocket = null;
+        var sparks = [];
+        var trail = [];
+        var flash = null;
+        var meteors = [];
+        var showerActive = false;
+        var showerNextAt = 0;
+        var birthdayStarted = false;
+        var magicRunning = false;
+        var lastFrameAt = 0;
+
+        function sizeMagicCanvas() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          magicW = window.innerWidth;
+          magicH = window.innerHeight;
+          magicCanvas.width = Math.round(magicW * dpr);
+          magicCanvas.height = Math.round(magicH * dpr);
+          magicCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // 500 bintang disebar di langit saja: di atas permukaan
+        // bukit, tidak di dalam tajuk pohon, dan tidak menimpa
+        // bulannya, supaya semuanya benar-benar terlihat.
+        function makeStars() {
+          stars = [];
+          var treeRect = document.querySelector(".tree").getBoundingClientRect();
+          var moonRect = document.querySelector(".moon").getBoundingClientRect();
+          var hillRect = document.querySelector(".hill").getBoundingClientRect();
+          var treeCx = treeRect.left + treeRect.width / 2;
+          var treeCy = treeRect.top + treeRect.height * 0.42;
+          var moonCx = moonRect.left + moonRect.width / 2;
+          var moonCy = moonRect.top + moonRect.height / 2;
+          var hillCx = hillRect.left + hillRect.width / 2;
+          var hillRx = hillRect.width / 2;
+          var colors = [
+            "#ffffff", "#ffffff", "#ffffff", "#ffe9b8",
+            "#fff3c4", "#cfe4ff", "#ffd3e8"
+          ];
+          var attempts = 0;
+          while (stars.length < 500 && attempts < 12000) {
+            attempts++;
+            var x = Math.random() * magicW;
+            var y = Math.pow(Math.random(), 0.94) * magicH * 0.74;
+            // permukaan bukit di titik x itu, bintangnya harus di atasnya
+            var hx = (x - hillCx) / hillRx;
+            var hillY = hillRect.top +
+              hillRect.height * (1 - Math.sqrt(Math.max(0, 1 - hx * hx)));
+            if (y > hillY - 8) continue;
+            var tx = (x - treeCx) / (treeRect.width * 0.54);
+            var ty = (y - treeCy) / (treeRect.height * 0.44);
+            if (tx * tx + ty * ty < 1) continue;
+            var mdx = x - moonCx, mdy = y - moonCy;
+            if (mdx * mdx + mdy * mdy < Math.pow(moonRect.width * 0.3, 2)) continue;
+            stars.push({
+              x: x / magicW,
+              y: y / magicH,
+              r: 0.6 + Math.pow(Math.random(), 1.8) * 1.7,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.7 + Math.random() * 2.1,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              cross: Math.random() < 0.1,
+              delay: reduceMotionMagic ? 0 : Math.random() * 900
+            });
+          }
+          // jaga-jaga kalau layarnya sempit sekali, tetap genap 500
+          while (stars.length < 500) {
+            stars.push({
+              x: Math.random(),
+              y: Math.random() * 0.4,
+              r: 0.6 + Math.random() * 1.4,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.7 + Math.random() * 2.1,
+              color: "#ffffff",
+              cross: false,
+              delay: reduceMotionMagic ? 0 : Math.random() * 900
+            });
+          }
+        }
+
+        function drawStars(now) {
+          if (!starsActive) return;
+          for (var i = 0; i < stars.length; i++) {
+            var st = stars[i];
+            var age = now - starsBornAt - st.delay;
+            if (age <= 0) continue;
+            var fade = reduceMotionMagic ? 1 : Math.min(1, age / 700);
+            var twinkle = reduceMotionMagic
+              ? 0.8
+              : 0.5 + 0.5 * Math.sin(now * 0.001 * st.speed + st.phase);
+            var alpha = fade * (0.28 + 0.72 * twinkle);
+            var x = st.x * magicW;
+            var y = st.y * magicH;
+            var r = st.r * (0.82 + 0.36 * twinkle);
+            magicCtx.globalAlpha = alpha;
+            magicCtx.fillStyle = st.color;
+            magicCtx.beginPath();
+            magicCtx.arc(x, y, r, 0, Math.PI * 2);
+            magicCtx.fill();
+            // sebagian bintang yang lebih besar punya kilau
+            // menyilang seperti bintang di langit Disneyland
+            if (st.cross && r > 1.05) {
+              var len = r * (2.6 + 1.8 * twinkle);
+              magicCtx.strokeStyle = st.color;
+              magicCtx.lineWidth = 1;
+              magicCtx.beginPath();
+              magicCtx.moveTo(x - len, y);
+              magicCtx.lineTo(x + len, y);
+              magicCtx.moveTo(x, y - len);
+              magicCtx.lineTo(x, y + len);
+              magicCtx.stroke();
+            }
+          }
+          magicCtx.globalAlpha = 1;
+        }
+
+        function ensureMagicLoop() {
+          if (!magicRunning) {
+            magicRunning = true;
+            lastFrameAt = performance.now();
+            requestAnimationFrame(magicLoop);
+          }
+        }
+
+        /* Bintang jatuh: kepala terang dengan ekor meruncing
+           yang memudar ke belakang. Semuanya meluncur cepat
+           dan searah, dari pojok kanan atas ke pojok kiri
+           bawah. Yang satu buat make a wish ukurannya besar
+           supaya sempat dilihat, yang di-spam sesudahnya
+           lebih kecil dan lebih cepat lagi. */
+        function meteorDirection() {
+          // satu arah yang sama untuk semua bintang jatuh:
+          // dari pojok kanan atas menuju pojok kiri bawah,
+          // kemiringannya mengikuti rasio layarnya
+          var dx = -magicW, dy = magicH * 0.6;
+          var norm = Math.sqrt(dx * dx + dy * dy) || 1;
+          return { x: dx / norm, y: dy / norm };
+        }
+        function addMeteor(meteor) {
+          // jam mulainya mengikuti jam animasi kanvasnya, supaya
+          // bintang jatuhnya benar-benar melintas di layar
+          meteor.start = (lastFrameAt || performance.now()) +
+            (meteor.delay || 0);
+          meteors.push(meteor);
+          ensureMagicLoop();
+        }
+
+        function wishMeteor(onDone) {
+          sfxWish();
+          // meluncur cepat dari pojok kanan atas, menyeberang
+          // langit sampai ke sisi kiri bawah
+          var dir = meteorDirection();
+          var x0 = magicW * 1.02, y0 = magicH * 0.03;
+          var dist = magicW / -dir.x;
+          addMeteor({
+            dur: reduceMotionMagic ? 1800 : 1500,
+            x0: x0, y0: y0,
+            x1: x0 + dir.x * dist, y1: y0 + dir.y * dist,
+            width: 6.5, headR: 4, tailRatio: 0.58,
+            color: "#fff3c4", sparkle: true,
+            onDone: onDone
+          });
+        }
+
+        var METEOR_COLORS = [
+          "#ffffff", "#fff3c4", "#ffd97a",
+          "#ff9ec7", "#9adcff", "#c9a7ff"
+        ];
+        function randomMeteor(delay) {
+          // semuanya searah dari pojok kanan atas ke pojok
+          // kiri bawah, sejajar seperti hujan meteor sungguhan.
+          // Titik mulainya disebar di sepanjang tepi atas dan
+          // tepi kanan layar supaya jatuhnya merata.
+          var dir = meteorDirection();
+          var dist = Math.sqrt(magicW * magicW + magicH * magicH) *
+            (0.42 + Math.random() * 0.45);
+          var x0, y0;
+          if (Math.random() < 0.62) {
+            x0 = magicW * (0.25 + Math.random() * 0.85);
+            y0 = -magicH * 0.03 - Math.random() * magicH * 0.08;
+          } else {
+            x0 = magicW * 1.02 + Math.random() * magicW * 0.06;
+            y0 = Math.random() * magicH * 0.42;
+          }
+          addMeteor({
+            delay: delay || 0,
+            dur: reduceMotionMagic
+              ? 2200
+              : 620 + Math.random() * 480,
+            x0: x0, y0: y0,
+            x1: x0 + dir.x * dist, y1: y0 + dir.y * dist,
+            width: 3 + Math.random() * 2.6,
+            headR: 2 + Math.random() * 1.7,
+            tailRatio: 0.45 + Math.random() * 0.22,
+            color: METEOR_COLORS[
+              Math.floor(Math.random() * METEOR_COLORS.length)],
+            sparkle: Math.random() < 0.3
+          });
+        }
+
+        // Sesudah kalimat terakhir, bintang jatuhnya di-spam:
+        // semburan banyak di awal, lalu terus berjatuhan ramai
+        // menemani 500 bintangnya.
+        function startMeteorShower() {
+          sfxShower();
+          showerActive = true;
+          var burst = reduceMotionMagic ? 8 : 34;
+          for (var i = 0; i < burst; i++) {
+            randomMeteor(i * (reduceMotionMagic ? 420 : 45) +
+              Math.random() * 110);
+          }
+          showerNextAt = (lastFrameAt || performance.now()) +
+            (reduceMotionMagic ? 2600 : 1400);
+          ensureMagicLoop();
+        }
+
+        function drawMeteors(now) {
+          if (!meteors.length) return;
+          var finished = [];
+          meteors = meteors.filter(function (m) {
+            var t = (now - m.start) / m.dur;
+            if (t < 0) return true;
+            if (t >= 1) {
+              if (m.onDone) finished.push(m.onDone);
+              return false;
+            }
+            // meluncur makin cepat, muncul dan hilang memudar.
+            // Kalau gerakannya dikurangi, jalannya cuma bergeser
+            // sedikit sambil memudar masuk dan keluar.
+            var e = reduceMotionMagic
+              ? 0.36 + 0.28 * t
+              : t * t * (0.55 + 0.45 * t);
+            var hx = m.x0 + (m.x1 - m.x0) * e;
+            var hy = m.y0 + (m.y1 - m.y0) * e;
+            var dx = m.x1 - m.x0, dy = m.y1 - m.y0;
+            var total = Math.sqrt(dx * dx + dy * dy) || 1;
+            var ux = dx / total, uy = dy / total;
+            var tailLen = Math.min(total * m.tailRatio, total * e + 30);
+            var tx = hx - ux * tailLen;
+            var ty = hy - uy * tailLen;
+            var fadeIn = Math.min(1, t / 0.08);
+            var fadeOut = Math.min(1, (1 - t) / 0.22);
+            var alpha = Math.min(fadeIn, fadeOut);
+
+            // ekornya segitiga meruncing dengan gradasi memudar
+            var px = -uy, py = ux;
+            var grad = magicCtx.createLinearGradient(hx, hy, tx, ty);
+            grad.addColorStop(0, m.color);
+            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+            magicCtx.save();
+            magicCtx.globalAlpha = alpha * 0.9;
+            magicCtx.fillStyle = grad;
+            magicCtx.beginPath();
+            magicCtx.moveTo(hx + px * m.width / 2, hy + py * m.width / 2);
+            magicCtx.lineTo(tx, ty);
+            magicCtx.lineTo(hx - px * m.width / 2, hy - py * m.width / 2);
+            magicCtx.closePath();
+            magicCtx.fill();
+            // garis terang di tengah ekornya supaya coretannya
+            // jelas terlihat melintas di langit
+            magicCtx.strokeStyle = grad;
+            magicCtx.lineWidth = Math.max(1.4, m.width * 0.55);
+            magicCtx.lineCap = "round";
+            magicCtx.beginPath();
+            magicCtx.moveTo(hx, hy);
+            magicCtx.lineTo(tx, ty);
+            magicCtx.stroke();
+            // cahaya lembut di kepalanya
+            var glowR = m.headR * 6;
+            var glow = magicCtx.createRadialGradient(
+              hx, hy, 0, hx, hy, glowR);
+            glow.addColorStop(0, "rgba(255, 248, 220, 0.85)");
+            glow.addColorStop(0.4, "rgba(255, 220, 150, 0.32)");
+            glow.addColorStop(1, "rgba(255, 220, 150, 0)");
+            magicCtx.globalAlpha = alpha;
+            magicCtx.fillStyle = glow;
+            magicCtx.beginPath();
+            magicCtx.arc(hx, hy, glowR, 0, Math.PI * 2);
+            magicCtx.fill();
+            magicCtx.fillStyle = "#fffdf2";
+            magicCtx.beginPath();
+            magicCtx.arc(hx, hy, m.headR, 0, Math.PI * 2);
+            magicCtx.fill();
+            magicCtx.restore();
+
+            // taburan percikan kecil tertinggal di belakangnya
+            if (m.sparkle && !reduceMotionMagic && trail.length < 260 &&
+                Math.random() < 0.75) {
+              trail.push({
+                x: hx + (Math.random() - 0.5) * 7,
+                y: hy + (Math.random() - 0.5) * 7,
+                vx: -ux * 22 + (Math.random() - 0.5) * 24,
+                vy: 12 + Math.random() * 30,
+                born: now,
+                life: 480 + Math.random() * 520,
+                r: 0.8 + Math.random() * 1.3,
+                color: m.color
+              });
+            }
+            return true;
+          });
+          finished.forEach(function (fn) { fn(); });
+        }
+
+        /* Sesudah 500 bintangnya muncul, kalimat ulang tahunnya
+           tampil bergantian. Sesudah "tapi susah" teksnya
+           berhenti dulu, satu bintang jatuh melintas buat make
+           a wish, baru kalimatnya lanjut. Sesudah itu bintang
+           jatuhnya di-spam yang banyak, kalimat penutupnya
+           tampil menemani spam-nya, dan paling akhir ucapan
+           "Selamat Ulangtahun" beserta namanya tetap tinggal
+           di layar. */
+        function startBirthdayCaptions() {
+          var beforeWish = [
+            { text: "Teruntuk {nama} selamat ulang tahun ya", hold: 5000 },
+            { text: "maaf kadonya belum bisa nyata", hold: 4600 },
+            { text: "kadonya sementara mas kasih 500 bintang aja ya...", hold: 5800 },
+            { text: "beneran 500 bintang kok, kalo ga percaya intung sendiri ya wkwkwkw", hold: 7200 },
+            { text: "dan untuk wishnya buat sendiri ya 😜😜", hold: 5400 },
+            { text: "pinginnya buat bintang jatuh biar {nama} bisa make a wish gitu", hold: 7000 },
+            { text: "tapi susah 🥲", hold: 4400 }
+          ];
+          var afterWish = [
+            { text: "loh kok ada bintang jatuh", hold: 4600 },
+            { text: "apasih yang susah kalo itu buat {nama}🥰", hold: 5600 },
+            { text: "kayaknya kalo 1 bintang aja ga kerasa ya kan?", hold: 5800 },
+            { text: "mas kasih yang banyak deh bintang jatuhnya, biar ga di katain pelit 😂", hold: 7200 }
+          ];
+          var closing = [
+            { text: "biar {nama} bisa make a wish sebanyak banyaknya", hold: 5800 },
+            { text: "+1 lagi...", hold: 3800 },
+            { text: "mas mau bilang...", hold: 4400 },
+            { text: "hari ini adalah hari dimana {nama} bertambah usia dan menjadi versi yang lebih baik dari tahun sebelumnya.", hold: 9200 },
+            { text: "dan mas senang bisa mengambil bagian dalam cerita {nama}... bagian atau bahkan cerita utama", hold: 8600 },
+            { text: "dengan 500 bintang ini", hold: 4600 },
+            { text: "mas harap.....", hold: 5400 }
+          ];
+          playLines(beforeWish, visitorName, null, function () {
+            // jeda sebentar sesudah teksnya memudar, lalu satu
+            // bintang jatuh melintas buat make a wish
+            setTimeout(function () {
+              wishMeteor(function () {
+                setTimeout(function () {
+                  playLines(afterWish, visitorName, null, function () {
+                    // bintang jatuhnya di-spam dulu, dinikmati
+                    // sebentar, baru kalimat penutupnya lanjut
+                    // tampil menemani spam-nya
+                    setTimeout(startMeteorShower, 500);
+                    setTimeout(function () {
+                      playLines(closing, visitorName, null, function () {
+                        // sesudah "mas harap....." memudar, ada
+                        // jeda sebentar, lalu ucapan penutupnya
+                        // muncul besar dan tetap tinggal di layar
+                        setTimeout(function () {
+                          playBirthday();
+                          caption.classList.add("final");
+                          renderCaption(
+                            "Selamat Ulangtahun\n{nama}", visitorName);
+                          caption.classList.add("show");
+                        }, 900);
+                      });
+                    }, 3400);
+                  });
+                }, 700);
+              });
+            }, 650);
+          });
+        }
+
+        function burstFirework(x, y, now) {
+          sfxBurst();
+          rocket = null;
+          // pas petasannya pecah, 500 bintangnya mulai muncul
+          starsActive = true;
+          starsBornAt = now;
+          // bintangnya dinikmati dulu sebentar, baru kalimat
+          // ulang tahunnya mulai tampil
+          if (!birthdayStarted) {
+            birthdayStarted = true;
+            setTimeout(startBirthdayCaptions, 2700);
+          }
+          flash = { x: x, y: y, start: now };
+          var base = Math.min(magicW, magicH);
+          var colors = [
+            "#ffd97a", "#fff3c4", "#ffb35c", "#ffffff",
+            "#ff9ec7", "#9adcff", "#c9a7ff"
+          ];
+          sparks = [];
+          for (var i = 0; i < 150; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = (0.07 + Math.pow(Math.random(), 1.5) * 0.44) * base;
+            sparks.push({
+              x: x, y: y, px: x, py: y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              born: now,
+              life: 1300 + Math.random() * 900,
+              r: 1.1 + Math.random() * 1.7,
+              phase: Math.random() * Math.PI * 2,
+              color: colors[Math.floor(Math.random() * colors.length)]
+            });
+          }
+        }
+
+        function magicLoop(now) {
+          if (!magicRunning) return;
+          var dt = Math.min(0.05, (now - lastFrameAt) / 1000 || 0.016);
+          lastFrameAt = now;
+          magicCtx.clearRect(0, 0, magicW, magicH);
+          drawStars(now);
+
+          // hujan bintang jatuhnya terus diisi supaya tetap ramai
+          if (showerActive && now >= showerNextAt) {
+            var cap = reduceMotionMagic ? 9 : 48;
+            var batch = reduceMotionMagic
+              ? 1
+              : 2 + Math.floor(Math.random() * 2);
+            for (var b = 0; b < batch && meteors.length < cap; b++) {
+              randomMeteor(Math.random() * 120);
+            }
+            showerNextAt = now + (reduceMotionMagic
+              ? 1100 + Math.random() * 900
+              : 80 + Math.random() * 110);
+          }
+          drawMeteors(now);
+
+          // kilatan cahaya pas petasannya pecah
+          if (flash) {
+            var ft = (now - flash.start) / 520;
+            if (ft >= 1) {
+              flash = null;
+            } else {
+              var fr = 30 + ft * Math.min(magicW, magicH) * 0.42;
+              var fg = magicCtx.createRadialGradient(
+                flash.x, flash.y, 0, flash.x, flash.y, fr);
+              fg.addColorStop(0, "rgba(255, 240, 200, " + (0.55 * (1 - ft)).toFixed(3) + ")");
+              fg.addColorStop(0.5, "rgba(255, 200, 120, " + (0.22 * (1 - ft)).toFixed(3) + ")");
+              fg.addColorStop(1, "rgba(255, 200, 120, 0)");
+              magicCtx.fillStyle = fg;
+              magicCtx.beginPath();
+              magicCtx.arc(flash.x, flash.y, fr, 0, Math.PI * 2);
+              magicCtx.fill();
+            }
+          }
+
+          // ekor cahaya petasan selagi meluncur
+          trail = trail.filter(function (tp) {
+            var age = now - tp.born;
+            if (age > tp.life) return false;
+            tp.x += tp.vx * dt;
+            tp.y += tp.vy * dt;
+            magicCtx.globalAlpha = 0.75 * (1 - age / tp.life);
+            magicCtx.fillStyle = tp.color;
+            magicCtx.beginPath();
+            magicCtx.arc(tp.x, tp.y, tp.r, 0, Math.PI * 2);
+            magicCtx.fill();
+            return true;
+          });
+          magicCtx.globalAlpha = 1;
+
+          // petasannya meluncur dari balik bukit ke langit
+          if (rocket) {
+            var t = (now - rocket.start) / rocket.dur;
+            if (t >= 1) {
+              burstFirework(rocket.x2, rocket.y2, now);
+            } else {
+              var e = 1 - (1 - t) * (1 - t);
+              var mt = 1 - e;
+              var rx = mt * mt * rocket.x0 + 2 * mt * e * rocket.x1 + e * e * rocket.x2;
+              var ry = mt * mt * rocket.y0 + 2 * mt * e * rocket.y1 + e * e * rocket.y2;
+              for (var k = 0; k < 3; k++) {
+                trail.push({
+                  x: rx + (Math.random() - 0.5) * 5,
+                  y: ry + (Math.random() - 0.5) * 5,
+                  vx: (Math.random() - 0.5) * 26,
+                  vy: 34 + Math.random() * 46,
+                  born: now,
+                  life: 420 + Math.random() * 380,
+                  r: 1 + Math.random() * 1.5,
+                  color: Math.random() < 0.6 ? "#ffd97a" : "#fff3c4"
+                });
+              }
+              var rg = magicCtx.createRadialGradient(rx, ry, 0, rx, ry, 17);
+              rg.addColorStop(0, "rgba(255, 250, 225, 0.95)");
+              rg.addColorStop(0.35, "rgba(255, 205, 110, 0.55)");
+              rg.addColorStop(1, "rgba(255, 180, 90, 0)");
+              magicCtx.fillStyle = rg;
+              magicCtx.beginPath();
+              magicCtx.arc(rx, ry, 17, 0, Math.PI * 2);
+              magicCtx.fill();
+              magicCtx.fillStyle = "#fffbe8";
+              magicCtx.beginPath();
+              magicCtx.arc(rx, ry, 3, 0, Math.PI * 2);
+              magicCtx.fill();
+            }
+          }
+
+          // percikan petasan yang pecah, jatuh pelan sambil memudar
+          if (sparks.length) {
+            var gravity = Math.min(magicW, magicH) * 0.1;
+            var drag = Math.exp(-1.05 * dt);
+            sparks = sparks.filter(function (sp) {
+              var age = now - sp.born;
+              if (age > sp.life) return false;
+              sp.px = sp.x;
+              sp.py = sp.y;
+              sp.vx *= drag;
+              sp.vy = sp.vy * drag + gravity * dt;
+              sp.x += sp.vx * dt;
+              sp.y += sp.vy * dt;
+              var flicker = 0.65 + 0.35 * Math.sin(now * 0.03 + sp.phase);
+              magicCtx.globalAlpha = Math.pow(1 - age / sp.life, 0.7) * flicker;
+              magicCtx.strokeStyle = sp.color;
+              magicCtx.lineWidth = sp.r;
+              magicCtx.lineCap = "round";
+              magicCtx.beginPath();
+              magicCtx.moveTo(sp.px, sp.py);
+              magicCtx.lineTo(sp.x, sp.y);
+              magicCtx.stroke();
+              return true;
+            });
+            magicCtx.globalAlpha = 1;
+          }
+
+          // kalau gerakannya dikurangi, bintangnya diam saja
+          // sesudah muncul, tidak usah digambar terus, kecuali
+          // selagi ada bintang jatuh yang melintas
+          if (reduceMotionMagic && starsActive && !sparks.length &&
+              !meteors.length && !showerActive &&
+              now - starsBornAt > 400) {
+            magicCtx.clearRect(0, 0, magicW, magicH);
+            drawStars(now + 10000);
+            magicRunning = false;
+            return;
+          }
+          requestAnimationFrame(magicLoop);
+        }
+
+        function launchFirework() {
+          sfxLaunch();
+          sizeMagicCanvas();
+          makeStars();
+          trail = [];
+          sparks = [];
+          flash = null;
+          meteors = [];
+          showerActive = false;
+          birthdayStarted = false;
+          starsActive = false;
+          rocket = {
+            start: performance.now(),
+            dur: reduceMotionMagic ? 350 : 1150,
+            x0: magicW * 0.86, y0: magicH * 0.96,
+            x1: magicW * 0.87, y1: magicH * 0.42,
+            x2: magicW * 0.74, y2: magicH * 0.23
+          };
+          if (!magicRunning) {
+            magicRunning = true;
+            lastFrameAt = performance.now();
+            requestAnimationFrame(magicLoop);
+          }
+        }
+
+        // Layar diputar atau diubah ukurannya sesudah bintangnya
+        // muncul: kanvasnya disesuaikan dan bintangnya disebar
+        // ulang mengikuti komposisi yang baru.
+        var magicResizeTimer = null;
+        window.addEventListener("resize", function () {
+          if (!magicRunning && !starsActive) return;
+          clearTimeout(magicResizeTimer);
+          magicResizeTimer = setTimeout(function () {
+            sizeMagicCanvas();
+            if (starsActive) {
+              makeStars();
+              if (!magicRunning) {
+                magicCtx.clearRect(0, 0, magicW, magicH);
+                drawStars(performance.now() + 10000);
+              }
+            }
+          }, 200);
+        });
+
+        // Pilihan dijawab: pilihannya hilang, hitungan mundur
+        // 3, 2, 1 tampil satu-satu, lalu petasannya meluncur.
+        var magicStarted = false;
+        choices.addEventListener("click", function (event) {
+          if (!event.target.closest("button") || magicStarted) return;
+          magicStarted = true;
+          sfxChoice();
+          choices.classList.remove("show");
+          caption.classList.remove("interactive", "show");
+          setTimeout(function () {
+            caption.classList.add("countdown", "show");
+            var n = 3;
+            function tick() {
+              sfxCount(n);
+              captionText.textContent = String(n);
+              captionText.classList.remove("pop");
+              void captionText.offsetWidth;
+              captionText.classList.add("pop");
+              if (n === 1) {
+                setTimeout(function () {
+                  caption.classList.remove("show");
+                  setTimeout(function () {
+                    caption.classList.remove("countdown");
+                    captionText.classList.remove("pop");
+                    launchFirework();
+                  }, 450);
+                }, 950);
+                return;
+              }
+              n--;
+              setTimeout(tick, 950);
+            }
+            tick();
+          }, 450);
+        });
+
+        /* Matahari diklik di kalimat terakhir: swap berurutan.
+           Mataharinya geser ke kanan sambil memerah dan memudar
+           sampai hilang dulu, langitnya senja. Setelah itu baru
+           bulannya muncul dari kiri dengan jarak dan durasi yang
+           sama, langitnya jadi malam, dan bulannya berhenti di
+           tempat matahari semula di kiri atas. Daun-daunnya mulai
+           menyala dan kalimat ajakannya ikut memudar hilang. */
+        function turnNight() {
+          if (!document.body.classList.contains("sun-invite")) return;
+          if (document.body.classList.contains("night")) return;
+          document.body.classList.remove("sun-invite");
+          document.body.classList.add("night");
+          sfxSunset();
+          caption.classList.remove("show");
+          sun.removeAttribute("role");
+          sun.removeAttribute("tabindex");
+          sun.removeAttribute("aria-label");
+          // transisinya 1 detik, sesudah bulannya berhenti dan
+          // daunnya menyala, kalimat malamnya mulai tampil
+          setTimeout(startNightCaptions, 1750);
+        }
+        sun.addEventListener("click", turnNight);
+        sun.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            turnNight();
+          }
+        });
+
+        input.addEventListener("input", function () {
+          input.classList.remove("error");
+        });
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var name = input.value.trim().replace(/\s+/g, " ");
+          if (!name) {
+            input.classList.add("error");
+            input.focus();
+            return;
+          }
+          greetingName.textContent = name;
+          startMusic();
+          startCaptions(name);
+          input.blur();
+          // Mulai urutannya: layar input hilang, halaman blank
+          // dengan kalimat sapaan 2 detik, lalu gambarnya muncul.
+          document.body.classList.add("started");
+        });
+      })();
+    </script>
+  </body>
+</html>
